@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인문 마스터</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+      <div class="brand">✨ 인문 마스터</div>
+      <button id="newNotebookBtn" class="btn btn-primary block">+ 새 노트북</button>
+      <div class="nb-list" id="notebookList"></div>
+      <div class="sidebar-footer">
+        <button id="settingsBtn" class="btn btn-ghost block">⚙ 설정</button>
+        <div class="provider-pill" id="providerPill">—</div>
+      </div>
+    </aside>
+
+    <!-- 메인 -->
+    <main class="main" id="main">
+      <div class="empty" id="emptyState">
+        <div class="empty-emoji">📖</div>
+        <h2>왼쪽에서 노트북을 만들거나 골라줘</h2>
+        <p>국어/영어 학습지를 올리면 분석해서 채팅·퀴즈로 공부할 수 있어.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- 새 노트북 모달 -->
+  <div class="modal-backdrop" id="newNbModal" hidden>
+    <div class="modal">
+      <h3>새 노트북</h3>
+      <label>제목</label>
+      <input id="nbTitle" type="text" placeholder="예: 국어 - 내 안의 나 / 영어 기말" />
+      <label>과목</label>
+      <div class="seg" id="nbSubject">
+        <button data-v="korean" class="active">국어</button>
+        <button data-v="english">영어</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close>취소</button>
+        <button class="btn btn-primary" id="createNbBtn">만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 모달 -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal modal-lg">
+      <h3>설정 — AI 엔진</h3>
+      <p class="hint">키는 이 컴퓨터에만 저장돼. 기본은 Claude. 완전 로컬·오프라인은 Ollama.</p>
+
+      <label>공급자</label>
+      <div class="seg seg-wrap" id="provSeg">
+        <button data-v="anthropic">Claude</button>
+        <button data-v="openai">OpenAI</button>
+        <button data-v="ollama">Ollama (로컬)</button>
+      </div>
+
+      <div class="prov-panel" data-prov="anthropic">
+        <label>Claude 모델</label>
+        <input data-f="anthropic.model" type="text" placeholder="claude-opus-4-8" />
+        <label>API 키 <span class="keystate" data-key="anthropic"></span></label>
+        <div class="key-row">
+          <input data-f="anthropic.key" type="password" placeholder="sk-ant-..." />
+          <button type="button" class="key-eye" title="키 보기/숨기기">👁</button>
+        </div>
+      </div>
+      <div class="prov-panel" data-prov="openai" hidden>
+        <label>OpenAI 모델</label>
+        <input data-f="openai.model" type="text" placeholder="gpt-5.5" />
+        <label>API 키 <span class="keystate" data-key="openai"></span></label>
+        <div class="key-row">
+          <input data-f="openai.key" type="password" placeholder="sk-..." />
+          <button type="button" class="key-eye" title="키 보기/숨기기">👁</button>
+        </div>
+      </div>
+      <div class="prov-panel" data-prov="ollama" hidden>
+        <label>Ollama 주소</label>
+        <input data-f="ollama.url" type="text" placeholder="http://127.0.0.1:11434" />
+        <label>Ollama 모델 <span class="keystate" id="ollamaState"></span></label>
+        <div class="key-row">
+          <select id="ollamaModelSelect"><option value="">설치된 모델 불러오기…</option></select>
+          <button type="button" class="key-eye" id="ollamaRefresh" title="설치된 모델 새로고침">↻</button>
+        </div>
+        <input data-f="ollama.model" type="text" placeholder="qwen3:4b 등 (직접 입력도 가능)" style="margin-top:6px" />
+        <p class="hint" style="margin-top:6px">설치된 모델에서 고르거나 직접 입력. 터미널에서 <b>ollama serve</b>가 켜져 있어야 해요.</p>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:18px 0 4px" />
+      <label>🎧 수업 녹음 전사 모델 (로컬 Whisper · 무료 · 오프라인)</label>
+      <select data-f="transcription.model" style="width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:9px">
+        <option value="Xenova/whisper-base">빠름 (base) — 기본</option>
+        <option value="Xenova/whisper-small">정확 (small) — 한국어 권장</option>
+        <option value="Xenova/whisper-medium">최고 정확 (medium) — 느림·큼</option>
+      </select>
+      <p class="hint" style="margin-top:6px">녹음 파일을 소스에 올리면 자동 전사돼. 모델은 처음 한 번만 다운로드(맥·윈도우 공통).</p>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="testAiBtn">연결 테스트</button>
+        <span class="test-result" id="testResult"></span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" data-close>닫기</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="vendor/marked.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
